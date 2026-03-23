@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
@@ -36,8 +37,13 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        Auth::login($user);
+        Mail::raw('Welcome to our Secure System! Your account has been successfully created.', function ($message) use ($user) {
+            $message->to($user->email)
+                ->subject('Welcome - Secure System');
+        });
 
+
+        Auth::login($user);
         return redirect()->route('dashboard');
     }
 
@@ -52,7 +58,13 @@ class AuthController extends Controller
         // Try to authenticate the user
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->route('dashboard');
+
+            Mail::raw('Security Alert: A new login was just detected on your account.', function ($message) use ($request) {
+                $message->to($request->email)
+                    ->subject('Login Alert - Secure System');
+            });
+
+            return redirect()->route('dashboard'); // Redirección correcta de éxito
         }
 
         return back()->withErrors([
